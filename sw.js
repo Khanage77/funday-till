@@ -1,4 +1,4 @@
-const CACHE = 'phca-till-v3';
+const CACHE = 'phca-till-v4';
 const FILES = ['./', 'index.html', 'qrcode.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

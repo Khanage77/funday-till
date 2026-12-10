@@ -201,7 +201,10 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catc
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const costOf=n=>+((S.items.find(i=>i.name===n)||{}).cost)||0;
 function agg(){const live=S.sales.filter(s=>!s.voided),items={};live.forEach(s=>s.lines.forEach(l=>{const k=l.name;items[k]=items[k]||{q:0,a:0,c:0};items[k].q+=l.qty;items[k].a+=l.price*l.qty;items[k].c+=costOf(k)*l.qty}));return {live,items}}
+const CKEY=KEY+'-cart';
 let cart=[],method='Cash';
+try{const c=JSON.parse(localStorage.getItem(CKEY));if(c&&Array.isArray(c.cart)){cart=c.cart;if(METHODS.includes(c.method))method=c.method}}catch(e){}
+const saveCart=()=>{try{localStorage.setItem(CKEY,JSON.stringify({cart,method}))}catch(e){}};
 
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
 
@@ -235,7 +238,7 @@ function dupMsg(){
   return m.join(' · ');
 }
 function updTotals(){
-  const t=total();$('tot').textContent=R(t);$('dup').textContent=dupMsg();
+  saveCart();const t=total();$('tot').textContent=R(t);$('dup').textContent=dupMsg();
   const miss=cart.some(l=>l.voucher!==undefined&&!String(l.voucher).trim());
   if(miss)$('dup').textContent=($('dup').textContent?$('dup').textContent+' · ':'')+'Enter the voucher number for each combo';
   $('done').disabled=!cart.length||t<=0||miss;
@@ -331,6 +334,11 @@ $('wipeno').onclick=()=>$('wipeok').hidden=true;
 $('wipeyes').onclick=()=>{S.sales=[];S.seq=0;save();$('wipeok').hidden=true;toast('All sales cleared on this tablet')};
 
 renderItems();renderCart();
+/* back-button guard: back stays inside the till */
+const arm=()=>{try{history.pushState({till:1},'')}catch(e){}};
+arm();
+addEventListener('pointerdown',arm,{once:true});
+addEventListener('popstate',()=>{arm();if($('ov').classList.contains('on')){$('ov').classList.remove('on');return}toast('Still in the till. Use the Home button to leave')});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
