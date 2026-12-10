@@ -186,8 +186,8 @@ const DEF={
     {id:'smash',name:'Smash Burger Combo',price:80,cost:45},
     {id:'wors',name:'Wors Roll',price:35,cost:18},
     {id:'obstacle',name:'Obstacle Course (unlimited)',price:20,cost:0},
-    {id:'water',name:'Water',price:10,cost:0},
-    {id:'drink',name:'Cooldrink',price:10,cost:0}
+    {id:'water',name:'Water',price:10,cost:5.5},
+    {id:'drink',name:'Cooldrink',price:10,cost:5.5}
   ],
   sales:[],seq:0
 };
@@ -195,6 +195,7 @@ let S;
 try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
 if(!S)S=JSON.parse(JSON.stringify(DEF));
 let saveOk=true;
+if((S.ver||0)<2){S.items.forEach(i=>{if((i.id==='water'||i.id==='drink')&&!i.cost)i.cost=5.5});S.ver=2;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));saveOk=true}catch(e){saveOk=false;toast('Could not save. Download the sales now')}};
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const costOf=n=>+((S.items.find(i=>i.name===n)||{}).cost)||0;
