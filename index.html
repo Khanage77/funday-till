@@ -135,7 +135,14 @@ label{font-weight:700;font-size:14px;display:block;margin:10px 0 4px}
 </section>
 
 <section id="v-setup" hidden>
-  <div class="grid2">
+  <div class="panel" id="lock" style="max-width:360px;margin:30px auto;text-align:center">
+    <h3 style="font-size:22px">Setup is locked</h3>
+    <p class="muted">For the treasurer only. Enter the PIN to change prices or settings.</p>
+    <input id="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="PIN" aria-label="Setup PIN" style="text-align:center;font-size:22px">
+    <div id="pinerr" role="status" style="font-weight:800;color:var(--pink);min-height:24px;margin-top:6px"></div>
+    <button class="pri" id="unlock" style="width:100%;font-weight:800">Unlock</button>
+  </div>
+  <div class="grid2" id="setupbody" hidden>
     <div class="panel">
       <h3 style="font-size:22px">Items &amp; prices</h3>
       <p class="muted">Tap Save after changes. Selling price and cost per unit, in rand.</p>
@@ -209,7 +216,7 @@ const saveCart=()=>{try{localStorage.setItem(CKEY,JSON.stringify({cart,method}))
 function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2200)}
 
 const tabs=['sell','today','setup'];
-function show(v){tabs.forEach(t=>{$('v-'+t).hidden=t!==v;$('t-'+t).setAttribute('aria-current',t===v)});if(v==='today')renderToday();if(v==='setup')renderSetup()}
+function show(v){tabs.forEach(t=>{$('v-'+t).hidden=t!==v;$('t-'+t).setAttribute('aria-current',t===v)});if(v==='today')renderToday();if(v==='setup')lockSetup()}
 tabs.forEach(t=>$('t-'+t).onclick=()=>show(t));
 
 function renderItems(){
@@ -316,6 +323,14 @@ $('em').onclick=()=>{location.href='mailto:'+encodeURIComponent(S.event.email||'
 $('cpr').onclick=async()=>{try{await navigator.clipboard.writeText(report());toast('Day report copied')}catch(e){toast('Copy was blocked')}};
 $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast('Sales copied. Paste into Excel or Sheets')}catch(e){toast('Copy was blocked')}};
 
+const PINH='78a492cab5eadc4cbdb36ef1d2ce7388e2a0c392dd1868025429bcff4cd70a92';
+async function pinHash(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('phca:'+s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+function lockSetup(){$('lock').hidden=false;$('setupbody').hidden=true;$('pin').value='';$('pinerr').textContent=''}
+async function tryPin(){let ok=false;try{ok=await pinHash($('pin').value.trim())===PINH}catch(e){}
+  if(ok){$('lock').hidden=true;$('setupbody').hidden=false;renderSetup()}else{$('pinerr').textContent='Wrong PIN. Try again';$('pin').value='';$('pin').focus()}}
+$('unlock').onclick=tryPin;
+$('pin').onkeydown=e=>{if(e.key==='Enter')tryPin()};
+$('pin').oninput=()=>{$('pinerr').textContent=''};
 let draft=[];
 function renderSetup(){
   draft=JSON.parse(JSON.stringify(S.items));drawEdit();
